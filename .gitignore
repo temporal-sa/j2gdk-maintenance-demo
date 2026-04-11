@@ -1,0 +1,17 @@
+# Go build outputs
+bin/
+coverage.out
+*.coverprofile
+*.test
+
+# Generated or incidental directories
+dist/
+coverage/
+node_modules/
+
+# Workspace files
+go.work
+go.work.sum
+
+# OS files
+.DS_Store

@@ -1,0 +1,35 @@
+{
+  "image": "ghcr.io/mrsimonemms/devcontainers/base",
+  "name": "Temporal Go Template",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/pre-commit:2": {},
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.25"
+    },
+    "ghcr.io/devcontainers-extra/features/temporal-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.Go",
+        "ms-vscode.makefile-tools"
+      ]
+    }
+  },
+  "containerEnv": {
+    "TEMPORAL_ADDRESS": "localhost:7233"
+  },
+  "forwardPorts": [
+    7233,
+    8233
+  ],
+  "postCreateCommand": {
+    "git-safe-directory": "git config --global --add safe.directory ${containerWorkspaceFolder}",
+    "go-download": "go mod download",
+    "golangci-lint": "go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8",
+    "pre-commit": "pre-commit install --hook-type pre-commit --hook-type pre-push --allow-missing-config || true"
+  },
+  "postStartCommand": {
+    "temporal-server": "nohup bash -c 'temporal server start-dev &'"
+  }
+}
