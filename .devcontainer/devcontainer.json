@@ -1,0 +1,29 @@
+{
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "name": "Temporal TypeScript Template",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    },
+    "ghcr.io/devcontainers-extra/features/temporal-cli:1": {},
+    "ghcr.io/devcontainers-extra/features/pnpm:2": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "temporalio.vscode-temporal"
+      ]
+    }
+  },
+  "containerEnv": {
+    "TEMPORAL_ADDRESS": "localhost:7233",
+    "TEMPORAL_NAMESPACE": "default"
+  },
+  "forwardPorts": [8080, 8233],
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && corepack enable && pnpm install && pnpm exec husky",
+  "postStartCommand": {
+    "temporal-server": "nohup bash -c 'temporal server start-dev &'"
+  }
+}

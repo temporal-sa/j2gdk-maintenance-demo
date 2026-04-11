@@ -1,0 +1,11 @@
+coverage/
+dist/
+node_modules/
+.pnpm-store/
+.turbo/
+*.tsbuildinfo
+
+.env
+.env.local
+
+.DS_Store
