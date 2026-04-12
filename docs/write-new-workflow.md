@@ -1,6 +1,6 @@
 # Write A New Workflow
 
-Use the existing packages as templates, especially `src/workflows/http` and `src/workflows/examples/ai-orchestrator`.
+Use `src/workflows/status-engine` as the reference package for current repo structure and testing patterns.
 
 ## Recommended File Layout
 

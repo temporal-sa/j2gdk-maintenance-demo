@@ -1,12 +1,9 @@
-# Temporal TypeScript AI Template
+# Temporal TypeScript Status Engine Template
 
-A TypeScript-first template for building durable AI and workflow applications on Temporal. The repo is optimized for modern Node development with `pnpm`, strict TypeScript, Zod-validated contracts, workflow bundling, time-skipping tests, and AI-agent-friendly project guidance.
+A TypeScript-first Temporal template centered on the status-engine demo in this repo. The project is optimized for modern Node development with `pnpm`, strict TypeScript, Zod-validated contracts, workflow bundling, time-skipping tests, and AI-agent-friendly project guidance.
 
 ## What’s Included
 
-- Canonical HTTP starter workflow in [src/workflows/http](./src/workflows/http)
-- Ported crawler and load-generator examples in TypeScript
-- A provider-agnostic AI orchestration example with tool calls and approval signals
 - A status-engine lifecycle orchestration demo with long-lived signals, child workflows, migrations, and continue-as-new
 - Shared runtime helpers for Temporal connection setup, task queues, retries, workflow IDs, and production bundle loading
 - `vitest` coverage thresholds, Prettier, Husky, lint-staged, and GitHub Actions CI
@@ -41,33 +38,17 @@ pnpm build
 temporal server start-dev
 ```
 
-### Run The Canonical HTTP Example
+### Run The Status Engine Demo
 
 Start the worker in one terminal:
 
 ```bash
-pnpm worker:http
+pnpm worker:status-engine
 ```
 
 Execute the workflow in another terminal:
 
 ```bash
-pnpm workflow:http
-```
-
-### Try The Other Examples
-
-```bash
-pnpm worker:crawler
-pnpm workflow:crawler
-
-pnpm worker:load-generator
-pnpm workflow:load-generator
-
-pnpm worker:ai-orchestrator
-pnpm workflow:ai-orchestrator
-
-pnpm worker:status-engine
 pnpm workflow:status-engine
 ```
 
@@ -83,12 +64,8 @@ src/
 ├── testing/
 │   └── temporal.ts            # Time-skipping test helpers
 └── workflows/
-    ├── http/                  # Canonical quickstart workflow
-    └── examples/
-        ├── ai-orchestrator/
-        ├── crawler/
-        ├── load-generator/
-        └── status-engine/
+    ├── index.ts               # Workflow export entrypoint used by workers/tests
+    └── status-engine/         # Lifecycle orchestration demo
 ```
 
 ## Development Notes

@@ -37,7 +37,7 @@ Signals push data into a running workflow asynchronously.
 - Handle them with `setHandler(...)`
 - Use them for approval, operator input, or external process coordination
 
-The AI example uses a signal to accept or reject a grounded draft before final delivery.
+The status-engine workflow uses signals to accept external domain events without polling.
 
 ## Query
 
@@ -47,7 +47,7 @@ Queries read workflow state without mutating it.
 - Use them for status pages, debugging, or progress reporting
 - Return simple serializable objects
 
-The load generator and AI examples expose queries for progress and approval state.
+The status-engine workflow exposes a query for durable lifecycle state inspection.
 
 ## Timer
 
@@ -63,7 +63,7 @@ Use continue-as-new to cap workflow history size for looping workloads.
 - Carry forward only the minimal state required for the next run
 - Prefer explicit progress objects over hidden mutable state
 
-The load generator example demonstrates this pattern.
+The status-engine workflow demonstrates this pattern for long-running entity lifecycles.
 
 ## Retry Policies
 

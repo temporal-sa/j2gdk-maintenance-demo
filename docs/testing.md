@@ -7,20 +7,16 @@ This repository uses Vitest and `@temporalio/testing` to keep activity and workf
 - Validate schema handling at the edges
 - Validate workflow orchestration with mocked activities
 - Keep tests deterministic and fast enough for every commit
-- Maintain at least 80% coverage across measured source files
+- Keep coverage above the thresholds configured in `vitest.config.ts`
 
 ## Test Layout
 
 ```text
 src/
 └── workflows/
-    ├── http/
-    │   ├── activities.test.ts
-    │   └── workflow.test.ts
-    └── examples/
-        └── ai-orchestrator/
-            ├── activities.test.ts
-            └── workflow.test.ts
+    └── status-engine/
+        ├── activities.test.ts
+        └── workflow.test.ts
 ```
 
 ## Activity Tests
@@ -74,13 +70,6 @@ Use `src/testing/temporal.ts` to keep test setup consistent.
 
 - progress carry-forward
 - final result after one or more continue-as-new boundaries
-
-### AI Workflows
-
-- tool loop orchestration
-- schema validation failures on tool or model output
-- retry behavior for transient activity failures
-- approval flow via signals
 
 ## Coverage And CI
 

@@ -30,8 +30,8 @@ pnpm build
 Use the source module graph during development:
 
 ```bash
-pnpm worker:http
-pnpm workflow:http
+pnpm worker:status-engine
+pnpm workflow:status-engine
 ```
 
 The worker helper in `src/lib/temporal/worker.ts` automatically switches to the prebuilt workflow bundle when `NODE_ENV=production` and `dist/workflow-bundle.js` exists.

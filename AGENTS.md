@@ -57,11 +57,8 @@ temporal-typescript-ai-template/
 │   ├── testing/
 │   │   └── temporal.ts              # Test helpers for time-skipping workflows
 │   └── workflows/
-│       ├── http/                    # Canonical starter workflow
-│       └── examples/
-│           ├── ai-orchestrator/     # Durable AI orchestration example
-│           ├── crawler/             # Recursive crawl workflow example
-│           └── load-generator/      # Continue-as-new and fan-out example
+│       ├── index.ts                 # Workflow export entrypoint
+│       └── status-engine/           # Lifecycle orchestration demo
 ├── AGENTS.md
 ├── LICENSE
 ├── package.json
@@ -73,19 +70,19 @@ temporal-typescript-ai-template/
 
 ### Temporal Architecture Patterns
 
-1. **Workflows** (for example `src/workflows/http/workflow.ts`):
+1. **Workflows** (for example `src/workflows/status-engine/workflow.ts`):
    - Orchestration logic that coordinates activities
    - Must be deterministic and replay-safe
    - Use workflow primitives from `@temporalio/workflow`
    - Handle retries, timeouts, signals, queries, and continue-as-new explicitly
 
-2. **Activities** (for example `src/workflows/http/activities.ts`):
+2. **Activities** (for example `src/workflows/status-engine/activities.ts`):
    - Side effects like HTTP calls, model invocations, database operations, and file I/O
    - Non-deterministic operations
    - Export plain async functions and register them on workers
    - Can be retried independently with explicit retry policies
 
-3. **Workers** (for example `src/workflows/http/worker.ts`):
+3. **Workers** (for example `src/workflows/status-engine/worker.ts`):
    - Processes that execute workflows and activities
    - Connect to a Temporal server
    - Register workflows and activities
@@ -115,7 +112,7 @@ Additional documentation is available:
 
 - **Prettier**: Consistent formatting
 - **TypeScript Strict Mode**: Full type coverage for exported APIs
-- **Vitest Coverage**: Minimum 80% enforced in `vitest.config.ts`
+- **Vitest Coverage**: Coverage thresholds are enforced in `vitest.config.ts`
 - **Husky + lint-staged**: Automated formatting on commit and tests on push
 
 ### Project Commands
@@ -129,17 +126,8 @@ pnpm typecheck
 pnpm test
 pnpm build
 
-pnpm worker:http
-pnpm workflow:http
-
-pnpm worker:crawler
-pnpm workflow:crawler
-
-pnpm worker:load-generator
-pnpm workflow:load-generator
-
-pnpm worker:ai-orchestrator
-pnpm workflow:ai-orchestrator
+pnpm worker:status-engine
+pnpm workflow:status-engine
 ```
 
 ## AI Assistant Instructions

@@ -15,8 +15,6 @@ These are the repo-level patterns this template expects you to follow.
 - Parse model and tool responses with Zod before using them
 - Return grounded, typed results back to the workflow
 
-The `ai-orchestrator` example is the reference implementation for this pattern.
-
 ## Make Retry Behavior Explicit
 
 - Configure retries in `proxyActivities(...)`
@@ -37,7 +35,7 @@ This is the preferred pattern for human-in-the-loop workflows.
 - Reset workflow history regularly for periodic jobs or fan-out loops
 - Keep each execution segment understandable and testable
 
-The load generator example is the reference implementation.
+The status-engine workflow is the reference implementation in this repo for carry-forward state across continue-as-new boundaries.
 
 ## Prefer Shared Contracts Over Ad Hoc Payloads
 
