@@ -15,8 +15,8 @@ importers:
         specifier: ^1.15.0
         version: 1.15.0
       '@temporalio/common':
-        specifier: ^1.15.0
-        version: 1.15.0
+        specifier: ^1.16.0
+        version: 1.16.0
       '@temporalio/worker':
         specifier: ^1.15.0
         version: 1.15.0(tslib@2.8.1)
@@ -652,6 +652,10 @@ packages:
     resolution: {integrity: sha512-tBfC3fdOExsNoS5krkMUXnaMtCRKj05Jts4+TH+cgHpbys68nslFvUQLqwPIw2x6155Divb9MF219a/75itbTg==}
     engines: {node: '>= 20.0.0'}
 
+  '@temporalio/common@1.16.0':
+    resolution: {integrity: sha512-xim7gAIAjquHOXgZWOtzmovXJJYlczzcVdrCMfJB1/21ZTxS028X72na98mtFyl7tA+Z1vKRvdtyew/XPK8pMg==}
+    engines: {node: '>= 20.0.0'}
+
   '@temporalio/core-bridge@1.15.0':
     resolution: {integrity: sha512-Qdrs5zju5MiOwmERCWzQ6uHZwn1JaQk/ppS2UHbxqZndjbAEFPDU9KQqFLkxWAicHMy7+LGPnA4DpVOANGlTZA==}
     engines: {node: '>= 20.0.0'}
@@ -662,6 +666,10 @@ packages:
 
   '@temporalio/proto@1.15.0':
     resolution: {integrity: sha512-Awy4Fjzyba7Pg/CVZjjQ3x2CWkDL1qELyTZWcLlyjXq8bX694JVfBsmiMmF6tHn5/ySOIxDTcc0MSScZ0oKX5A==}
+    engines: {node: '>= 20.0.0'}
+
+  '@temporalio/proto@1.16.0':
+    resolution: {integrity: sha512-2zT4k0FP9pOi445ZviVceKy4+QdNXiydWRmmYnsg7gDbS3jCwe1Z+SBGdFBEIu/gQHyaR8a2a9Ru2hhDr7nFPw==}
     engines: {node: '>= 20.0.0'}
 
   '@temporalio/testing@1.15.0':
@@ -1222,6 +1230,10 @@ packages:
   nexus-rpc@0.0.1:
     resolution: {integrity: sha512-hAWn8Hh2eewpB5McXR5EW81R3pR/ziuGhKCF3wFyUVCklanPqrIgMNr7jKCbzXeNVad0nUDfWpFRqh2u+zxQtw==}
     engines: {node: '>= 18.0.0'}
+
+  nexus-rpc@0.0.2:
+    resolution: {integrity: sha512-IWjIExdVYlmwXuzHdY/Q3lXCv1gbqoAXPazQhy2w4Xgtgha3H0OOujEESVPQcFUFMWm+pAk2gKnb57g8S41JZg==}
+    engines: {node: '>= 20.0.0'}
 
   node-releases@2.0.36:
     resolution: {integrity: sha512-TdC8FSgHz8Mwtw9g5L4gR/Sh9XhSP/0DEkQxfEFXOpiul5IiHgHan2VhYYb6agDSfp4KuvltmGApc8HMgUrIkA==}
@@ -2089,6 +2101,14 @@ snapshots:
       nexus-rpc: 0.0.1
       proto3-json-serializer: 2.0.2
 
+  '@temporalio/common@1.16.0':
+    dependencies:
+      '@temporalio/proto': 1.16.0
+      long: 5.3.2
+      ms: 3.0.0-canary.1
+      nexus-rpc: 0.0.2
+      proto3-json-serializer: 2.0.2
+
   '@temporalio/core-bridge@1.15.0':
     dependencies:
       '@grpc/grpc-js': 1.14.3
@@ -2103,6 +2123,11 @@ snapshots:
       nexus-rpc: 0.0.1
 
   '@temporalio/proto@1.15.0':
+    dependencies:
+      long: 5.3.2
+      protobufjs: 7.5.4
+
+  '@temporalio/proto@1.16.0':
     dependencies:
       long: 5.3.2
       protobufjs: 7.5.4
@@ -2733,6 +2758,8 @@ snapshots:
   neo-async@2.6.2: {}
 
   nexus-rpc@0.0.1: {}
+
+  nexus-rpc@0.0.2: {}
 
   node-releases@2.0.36: {}
 
