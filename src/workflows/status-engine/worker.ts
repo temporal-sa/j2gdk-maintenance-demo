@@ -3,6 +3,12 @@ import { statusEngineActivities } from './activities.js';
 import { getRuntimeConfig } from '../../lib/temporal/config.js';
 import { createTemplateWorker } from '../../lib/temporal/worker.js';
 
+/**
+ * Worker entrypoint for the status-engine starter.
+ *
+ * The shared `createTemplateWorker` helper hides connection and bundle-loading setup, so this file
+ * can stay focused on "which activities belong on this task queue?".
+ */
 async function main(): Promise<void> {
   const config = getRuntimeConfig();
   const worker = await createTemplateWorker({

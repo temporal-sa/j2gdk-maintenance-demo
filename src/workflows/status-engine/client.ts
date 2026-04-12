@@ -17,6 +17,12 @@ import {
   type LifecycleWorkflowStatus,
 } from './schemas.js';
 
+/**
+ * Guided demo runner.
+ *
+ * This file is intentionally narrative: it walks a new team through the moments where Temporal adds
+ * value and prints workflow state after each step.
+ */
 async function waitForLifecycleStatus(
   client: Awaited<ReturnType<typeof createTemporalClient>>,
   workflowId: string,
@@ -27,6 +33,7 @@ async function waitForLifecycleStatus(
 
   while (Date.now() < deadline) {
     try {
+      // Query by workflow ID instead of run ID so this helper keeps working across continue-as-new.
       const status = await client.workflow.getHandle(workflowId).query(lifecycleStatusQuery);
 
       if (predicate(status)) {
@@ -47,10 +54,12 @@ async function signalLifecycleEvent(
   workflowId: string,
   event: DomainEventSignal
 ): Promise<void> {
+  // Small wrapper so the main narrative reads like a sequence of business events.
   await client.workflow.getHandle(workflowId).signal(domainEventSignal, event);
 }
 
 function printStatus(label: string, status: LifecycleWorkflowStatus): void {
+  // Compact operator-style view of the important workflow state.
   console.info(`\n${label}`);
   console.info({
     currentState: status.currentState,
@@ -73,6 +82,7 @@ async function main(): Promise<void> {
     'This walkthrough shows signals, validation audits, child workflows, and continue-as-new.'
   );
 
+  // Start the flagship long-lived workflow.
   await client.workflow.start(perEntityLifecycleWorkflow, {
     args: [
       lifecycleWorkflowInputSchema.parse({
@@ -89,6 +99,7 @@ async function main(): Promise<void> {
     taskQueue: config.temporal.taskQueues.statusEngine,
   });
 
+  // 1. Happy-path transition.
   await signalLifecycleEvent(client, lifecycleWorkflowId, {
     entityId: 'wo-demo-001',
     entityType: 'work-order',
@@ -108,6 +119,7 @@ async function main(): Promise<void> {
   );
   printStatus('After triage: Temporal persisted the first durable transition.', readyForDispatch);
 
+  // 2. Duplicate delivery; the workflow should dedupe without reapplying the transition.
   await signalLifecycleEvent(client, lifecycleWorkflowId, {
     entityId: 'wo-demo-001',
     entityType: 'work-order',
@@ -127,6 +139,7 @@ async function main(): Promise<void> {
   );
   printStatus('After duplicate signal: the workflow ignored a replayed event safely.', deduped);
 
+  // 3. Validation veto; the workflow stays alive and records why the transition was rejected.
   await signalLifecycleEvent(client, lifecycleWorkflowId, {
     entityId: 'wo-demo-001',
     entityType: 'work-order',
@@ -151,6 +164,7 @@ async function main(): Promise<void> {
     rejected
   );
 
+  // 4. Valid assignment; the demo forces continue-as-new soon afterward so rollover is easy to see.
   await signalLifecycleEvent(client, lifecycleWorkflowId, {
     entityId: 'wo-demo-001',
     entityType: 'work-order',
@@ -173,6 +187,7 @@ async function main(): Promise<void> {
     afterContinueAsNew
   );
 
+  // 5. Complete the lifecycle.
   await signalLifecycleEvent(client, lifecycleWorkflowId, {
     entityId: 'wo-demo-001',
     entityType: 'work-order',
@@ -188,6 +203,7 @@ async function main(): Promise<void> {
   console.info('\nLifecycle result');
   console.info(lifecycleResult);
 
+  // Read the last child workflow so the demo shows that side effects are first-class workflows too.
   const lastChildWorkflowId = afterContinueAsNew.childWorkflowIds.at(-1);
 
   if (lastChildWorkflowId) {
@@ -196,6 +212,7 @@ async function main(): Promise<void> {
     console.info(childResult);
   }
 
+  // Run the short-lived evaluator to contrast with the long-lived lifecycle workflow.
   const policyEvaluation = await client.workflow.execute(policyDrivenOrchestrationWorkflow, {
     args: [
       policyEvaluationInputSchema.parse({
@@ -224,6 +241,7 @@ async function main(): Promise<void> {
   console.info('\nPolicy-driven orchestration result');
   console.info(policyEvaluation);
 
+  // Run the migration saga on a happy path and then on a compensated path.
   const migrationSuccess = await client.workflow.execute(versionMigrationWorkflow, {
     args: [
       {

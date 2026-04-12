@@ -11,6 +11,12 @@ import {
   type ValidationResult,
 } from './schemas.js';
 
+/**
+ * Pure evaluation layer.
+ *
+ * These helpers never talk to Temporal, storage, or the network. That makes them safe to call from
+ * workflow-driven orchestration because they behave like pure functions over already-fetched data.
+ */
 interface ConditionContext {
   readonly snapshot: EntitySnapshot;
   readonly context: ContextualData;
@@ -19,6 +25,10 @@ interface ConditionContext {
 
 type ConditionEvaluator = (context: ConditionContext) => boolean;
 
+// Starter-safe condition registry.
+//
+// Instead of evaluating arbitrary expressions from policy JSON, the demo maps condition names to
+// vetted functions. Teams can later swap this seam for a richer rule system if they need one.
 const conditionEvaluators: Record<string, ConditionEvaluator> = {
   'inventory-or-priority': ({ context }) => context.inventoryAvailable || context.priorityCustomer,
   'has-assignee': ({ context }) => context.hasAssignedTechnician,
@@ -45,9 +55,11 @@ export function evaluateStatusTransitionCandidate({
   readonly context: ContextualData;
   readonly event: DomainEventSignal;
 }): PolicyEvaluationResult {
+  // Re-parse at the engine boundary so failures are localized here if upstream callers evolve.
   const parsedSnapshot = entitySnapshotSchema.parse(snapshot);
   const parsedContext = contextualDataSchema.parse(context);
 
+  // "First matching transition wins" keeps the starter rules easy to reason about.
   const transition = policyDefinition.transitions.find((candidate) => {
     if (candidate.onEvent !== event.eventType || candidate.fromState !== parsedSnapshot.state) {
       return false;
@@ -64,6 +76,7 @@ export function evaluateStatusTransitionCandidate({
     });
   });
 
+  // A no-match result is a valid orchestration outcome, not an exception.
   if (!transition) {
     return {
       outcome: 'no-match',
@@ -72,6 +85,7 @@ export function evaluateStatusTransitionCandidate({
     };
   }
 
+  // The candidate carries enough detail to explain the match in logs, queries, and tests.
   const candidate = transitionCandidateSchema.parse({
     policyId: policyDefinition.policyId,
     policyVersion: policyDefinition.version,
@@ -105,6 +119,7 @@ export function validateTransitionCandidate({
   readonly event: DomainEventSignal;
   readonly evaluation: PolicyEvaluationResult;
 }): ValidationResult {
+  // Validation only matters after a policy matched; no-match cases are handled at the workflow layer.
   if (evaluation.outcome !== 'transition') {
     return validationResultSchema.parse({
       accepted: true,
@@ -114,6 +129,8 @@ export function validateTransitionCandidate({
 
   const reasons: string[] = [];
 
+  // These rules are intentionally readable and business-oriented so new teams can map them directly
+  // to operating procedures.
   if (evaluation.nextState === 'in-progress' || evaluation.nextState === 'dispatched') {
     if (!context.inventoryReserved) {
       reasons.push('Inventory must be reserved before dispatching work.');

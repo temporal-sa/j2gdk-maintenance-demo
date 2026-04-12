@@ -5,6 +5,12 @@ import {
   type MigrationTranslation,
 } from './schemas.js';
 
+/**
+ * Thin translation layer for policy/data version changes.
+ *
+ * This is intentionally separate from Temporal worker versioning. The worker code can roll
+ * independently from the policy/data version an individual entity currently uses.
+ */
 const workOrderStateTranslations = {
   v1: {
     requested: 'submitted',
@@ -16,6 +22,8 @@ const workOrderStateTranslations = {
 } as const;
 
 export function computeVersionTable(dataVersion: string): string {
+  // The demo pretends each data version has its own current-state table to make the migration
+  // discussion concrete without needing a real database.
   return `entity_state_${dataVersion}`;
 }
 
@@ -28,6 +36,8 @@ export function translateSnapshotForPolicyVersion({
 }): MigrationTranslation {
   const parsedSnapshot = entitySnapshotSchema.parse(snapshot);
 
+  // Not every migration requires a state rewrite. Returning a no-op journal entry still gives the
+  // caller a consistent explanation of what happened.
   if (parsedSnapshot.policyId !== 'work-order' || toPolicyVersion !== 'v2') {
     return migrationTranslationSchema.parse({
       entityId: parsedSnapshot.entityId,
@@ -45,6 +55,7 @@ export function translateSnapshotForPolicyVersion({
     });
   }
 
+  // One explicit map is enough to teach the translation pattern in a starter repo.
   const translatedState =
     workOrderStateTranslations.v1[
       parsedSnapshot.state as keyof typeof workOrderStateTranslations.v1

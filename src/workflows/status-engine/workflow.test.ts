@@ -17,6 +17,9 @@ import {
 } from './workflow.js';
 import { type DomainEventSignal, type LifecycleWorkflowStatus } from './schemas.js';
 
+// Workflow tests are intentionally scenario-shaped. They read like operator stories and prove the
+// status-engine workflow behaves correctly under signals, queries, continue-as-new, child
+// workflows, and compensation.
 function buildEvent(
   overrides: Partial<DomainEventSignal> &
     Pick<DomainEventSignal, 'entityId' | 'entityType' | 'eventType' | 'idempotencyKey'>
@@ -34,6 +37,7 @@ async function waitForLifecycleStatus(
   workflowId: string,
   predicate: (status: LifecycleWorkflowStatus) => boolean
 ): Promise<LifecycleWorkflowStatus> {
+  // Query by workflow ID instead of run ID so this helper keeps working across continue-as-new.
   for (let attempt = 0; attempt < 50; attempt += 1) {
     try {
       const status = await client.workflow.getHandle(workflowId).query(lifecycleStatusQuery);

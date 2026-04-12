@@ -37,6 +37,17 @@ import {
   type VersionMigrationOutput,
 } from './schemas.js';
 
+/**
+ * Workflow layer for the status-engine demo.
+ *
+ * This file intentionally demonstrates several Temporal concepts in one package:
+ * - a long-lived, signal-driven entity workflow
+ * - read-only queries for workflow state
+ * - child workflows for decoupled side effects
+ * - continue-as-new for history control
+ * - a short-lived orchestration workflow
+ * - a compensation-style migration workflow
+ */
 const {
   applyTransition,
   applyVersionTranslation,
@@ -54,10 +65,12 @@ const {
   retry: defaultActivityRetryPolicy,
 });
 
+// Signals and queries form the public API of the long-lived lifecycle workflow.
 export const domainEventSignal = defineSignal<[DomainEventSignal]>('domainEvent');
 export const lifecycleStatusQuery = defineQuery<LifecycleWorkflowStatus>('lifecycleStatus');
 
 function summarizeTransitionHistory(history: readonly StandardizedTransitionEvent[]) {
+  // Queries stay readable when we keep only the most recent few transitions.
   return history.slice(-5);
 }
 
@@ -96,6 +109,7 @@ export async function policyDrivenOrchestrationWorkflow(
   rawInput: PolicyEvaluationInput
 ): Promise<PolicyDrivenOrchestrationOutput> {
   const input = policyEvaluationInputSchema.parse(rawInput);
+  // Hydrate the world in parallel first, then evaluate once all side-effectful reads complete.
   const [snapshot, context] = await Promise.all([
     fetchEntitySnapshot({
       entityId: input.entityId,
@@ -130,6 +144,7 @@ export async function versionMigrationWorkflow(
   rawInput: VersionMigrationInput
 ): Promise<VersionMigrationOutput> {
   const input = versionMigrationInputSchema.parse(rawInput);
+  // Step 1: compute the translated snapshot and pointer changes we intend to apply.
   const translation = await planVersionMigration({
     entityId: input.entityId,
     entityType: input.entityType,
@@ -141,6 +156,7 @@ export async function versionMigrationWorkflow(
   });
 
   try {
+    // Step 2: apply the translated state.
     const updatedSnapshot = await applyVersionTranslation({ translation });
 
     if (input.simulateFailureAfterTranslation) {
@@ -159,6 +175,7 @@ export async function versionMigrationWorkflow(
       journal: translation.journal,
     });
   } catch (error) {
+    // If anything after the translation step fails, compensate back to the previous version.
     const compensatedSnapshot = await compensateVersionTranslation({ translation });
     log.warn('Version migration compensated after failure.', {
       entityId: input.entityId,
@@ -184,6 +201,8 @@ export async function perEntityLifecycleWorkflow(
 ): Promise<LifecycleWorkflowOutput> {
   const input = lifecycleWorkflowInputSchema.parse(rawInput);
   const carriedState = input.carriedState;
+  // All workflow state is plain serializable data. That keeps replay safe and makes
+  // continue-as-new explicit: the next run receives exactly what we decide to carry forward.
   const pendingSignals: DomainEventSignal[] = [...(carriedState?.pendingSignals ?? [])];
   let currentState = carriedState?.currentState ?? input.initialState;
   let policyVersion = carriedState?.policyVersion ?? input.policyVersion;
@@ -200,6 +219,7 @@ export async function perEntityLifecycleWorkflow(
   let lastAuditReason = carriedState?.lastAuditReason ?? null;
   let terminal = false;
 
+  // Queries build state on demand from workflow memory rather than maintaining a separate view model.
   const buildStatus = (): LifecycleWorkflowStatus =>
     lifecycleWorkflowStatusSchema.parse({
       entityId: input.entityId,
@@ -229,6 +249,8 @@ export async function perEntityLifecycleWorkflow(
   setHandler(lifecycleStatusQuery, () => buildStatus());
 
   while (true) {
+    // `condition` is a durable wait. Temporal can replay this logic without holding a thread open
+    // while the workflow is idle.
     await condition(() => pendingSignals.length > 0);
 
     const nextSignal = pendingSignals.shift();
@@ -240,6 +262,7 @@ export async function perEntityLifecycleWorkflow(
     lastEventType = nextSignal.eventType;
 
     if (recentIdempotencyKeys.includes(nextSignal.idempotencyKey)) {
+      // Workflow-level dedupe guards against repeated signal delivery within the configured window.
       duplicateSignalsTotal += 1;
       auditCount += 1;
       lastAuditReason = `Duplicate signal ignored for ${nextSignal.idempotencyKey}.`;
@@ -258,6 +281,8 @@ export async function perEntityLifecycleWorkflow(
       continue;
     }
 
+    // Fetch the persisted entity snapshot and external context in parallel to minimize real-world
+    // latency per event.
     const [snapshot, context] = await Promise.all([
       fetchEntitySnapshot({
         entityId: input.entityId,
@@ -281,6 +306,7 @@ export async function perEntityLifecycleWorkflow(
       policyVersion,
     });
 
+    // Only now do we count the signal as processed. Duplicate deliveries were handled earlier.
     processedSignalsTotal += 1;
     currentRunSignalCount += 1;
     recentIdempotencyKeys = [...recentIdempotencyKeys, nextSignal.idempotencyKey].slice(
@@ -288,6 +314,7 @@ export async function perEntityLifecycleWorkflow(
     );
 
     if (evaluation.outcome !== 'transition') {
+      // No-match and validation-rejected paths are auditable outcomes, not workflow failures.
       auditCount += 1;
       lastAuditReason =
         evaluation.outcome === 'rejected' ? evaluation.explanation : evaluation.explanation;
@@ -305,6 +332,8 @@ export async function perEntityLifecycleWorkflow(
             : { currentState },
       });
     } else {
+      // Successful transitions are applied in an activity so persistence, idempotency, and retries
+      // all live in the side-effect layer rather than only in workflow memory.
       const appliedTransition = await applyTransition({
         snapshot,
         evaluation,
@@ -328,12 +357,16 @@ export async function perEntityLifecycleWorkflow(
         },
       ]);
 
+      // Emit a normalized event after the state mutation commits successfully.
       await emitStandardizedEvent({
         entityType: input.entityType,
         transitionEvent: recentTransitions[recentTransitions.length - 1]!,
       });
 
       if (appliedTransition.sideEffects.length > 0) {
+        // Child workflows isolate follow-up work from the long-lived entity workflow. Using
+        // `ParentClosePolicy.ABANDON` allows side effects to finish even if the parent continues
+        // as new immediately afterward.
         const sideEffectPlan = await coordinateSideEffects({
           entityId: input.entityId,
           entityType: input.entityType,
@@ -352,6 +385,7 @@ export async function perEntityLifecycleWorkflow(
       }
 
       if (terminal && input.autoCompleteOnTerminalState) {
+        // The default demo behavior is to finish once a terminal state is reached.
         return lifecycleWorkflowOutputSchema.parse({
           ...buildStatus(),
           terminal: true,
@@ -361,6 +395,8 @@ export async function perEntityLifecycleWorkflow(
     }
 
     if (currentRunSignalCount >= input.continueAsNewAfterSignals) {
+      // Continue-as-new resets workflow history while preserving only the minimum state required to
+      // resume listening. This is the Temporal pattern that keeps multi-year workflows healthy.
       log.info('Continuing as new to keep the workflow history bounded.', {
         entityId: input.entityId,
         currentRunSignalCount,

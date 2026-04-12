@@ -13,6 +13,9 @@ import {
   seedStatusEngineDemoEntity,
 } from './activities.js';
 
+// These tests double as executable documentation for the activity layer. Each scenario isolates one
+// activity concern so new contributors can understand policy evaluation, idempotency, and migration
+// without involving the full Temporal workflow runtime.
 describe('status-engine activities', () => {
   it('selects the expected policy transition from the JSON definitions', async () => {
     resetStatusEngineDemoState();

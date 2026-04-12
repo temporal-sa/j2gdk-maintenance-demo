@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+/**
+ * Shared status-engine contracts.
+ *
+ * This file is the canonical contract layer for the demo: workflows, activities, tests, and the
+ * CLI runner all agree on these shapes. The sections below are grouped by responsibility so new
+ * contributors can read the file top to bottom like a glossary of the entire starter.
+ */
 const isoTimestampSchema = z.string().datetime();
 const stringMapSchema = z.record(z.string(), z.unknown());
 
@@ -10,6 +17,8 @@ export const sideEffectActionTypeSchema = z.enum([
   'refresh-search-index',
 ]);
 
+// Signals are the public input to the long-lived lifecycle workflow. They model business events
+// that already happened elsewhere and now need durable orchestration.
 export const domainEventSignalSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -19,6 +28,7 @@ export const domainEventSignalSchema = z.object({
   timestamp: isoTimestampSchema,
 });
 
+// Policy JSON files stay declarative: event + current state + named conditions -> next state.
 export const policyTransitionSchema = z.object({
   onEvent: z.string().min(1),
   fromState: z.string().min(1),
@@ -28,6 +38,8 @@ export const policyTransitionSchema = z.object({
   sideEffects: z.array(sideEffectActionTypeSchema).default([]),
 });
 
+// Each policy version is a data artifact that the engine can load and evaluate independently from
+// the version of worker code currently running.
 export const policyDefinitionSchema = z.object({
   policyId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -37,6 +49,8 @@ export const policyDefinitionSchema = z.object({
   transitions: z.array(policyTransitionSchema).min(1),
 });
 
+// The persisted business snapshot for one entity. In the demo this lives in memory; in production
+// it would usually come from a database or document store.
 export const entitySnapshotSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -50,6 +64,7 @@ export const entitySnapshotSchema = z.object({
   metadata: stringMapSchema.default({}),
 });
 
+// Hydrated context gathered alongside the snapshot before evaluating policies or validations.
 export const contextualDataSchema = z.object({
   inventoryAvailable: z.boolean().default(false),
   inventoryReserved: z.boolean().default(false),
@@ -63,6 +78,7 @@ export const contextualDataSchema = z.object({
   raw: stringMapSchema.default({}),
 });
 
+// Rich explanation of the transition the engine matched.
 export const transitionCandidateSchema = z.object({
   policyId: z.string().min(1),
   policyVersion: z.string().min(1),
@@ -71,11 +87,16 @@ export const transitionCandidateSchema = z.object({
   explanation: z.string(),
 });
 
+// Validation stays separate from policy matching so teams can evolve those concerns independently.
 export const validationResultSchema = z.object({
   accepted: z.boolean(),
   reasons: z.array(z.string()).default([]),
 });
 
+// The orchestration workflow branches on this union:
+// - `transition`: a policy matched and validation passed
+// - `rejected`: a policy matched but validation vetoed it
+// - `no-match`: no transition applies to the incoming event/state pair
 export const policyEvaluationResultSchema = z.discriminatedUnion('outcome', [
   z.object({
     outcome: z.literal('transition'),
@@ -100,6 +121,8 @@ export const policyEvaluationResultSchema = z.discriminatedUnion('outcome', [
   }),
 ]);
 
+// Standardized event emitted after a successful transition. This is intentionally smaller than the
+// internal transition record so downstream consumers get a stable contract.
 export const standardizedTransitionEventSchema = z.object({
   entityId: z.string().min(1),
   previousState: z.string().min(1),
@@ -109,6 +132,8 @@ export const standardizedTransitionEventSchema = z.object({
   timestamp: isoTimestampSchema,
 });
 
+// The activity layer stores a richer version of the transition because idempotency and side-effect
+// planning depend on the original event metadata.
 export const appliedTransitionRecordSchema = standardizedTransitionEventSchema.extend({
   entityType: entityTypeSchema,
   eventType: z.string().min(1),
@@ -116,6 +141,7 @@ export const appliedTransitionRecordSchema = standardizedTransitionEventSchema.e
   sideEffects: z.array(sideEffectActionTypeSchema).default([]),
 });
 
+// Durable explanation for "why nothing changed" or "why this signal was ignored".
 export const auditRecordSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -126,6 +152,7 @@ export const auditRecordSchema = z.object({
   detail: stringMapSchema.default({}),
 });
 
+// Explicit state bundle carried into the next run when the lifecycle workflow continues as new.
 export const lifecycleCarryForwardSchema = z.object({
   currentState: z.string().min(1),
   policyVersion: z.string().min(1),
@@ -141,6 +168,8 @@ export const lifecycleCarryForwardSchema = z.object({
   lastAuditReason: z.string().nullable().default(null),
 });
 
+// Entry contract for the flagship long-lived workflow. The defaults are demo-oriented so teams can
+// observe continue-as-new locally without waiting for thousands of events.
 export const lifecycleWorkflowInputSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -155,6 +184,7 @@ export const lifecycleWorkflowInputSchema = z.object({
   carriedState: lifecycleCarryForwardSchema.optional(),
 });
 
+// Rich query contract used while the workflow is still listening for new signals.
 export const lifecycleWorkflowStatusSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -175,10 +205,13 @@ export const lifecycleWorkflowStatusSchema = z.object({
   terminal: z.boolean(),
 });
 
+// Final completion payload for the lifecycle workflow.
 export const lifecycleWorkflowOutputSchema = lifecycleWorkflowStatusSchema.extend({
   completionReason: z.string().min(1),
 });
 
+// Entry contract for the short-lived orchestration workflow that performs one-shot policy
+// evaluation without starting a multi-year entity workflow.
 export const policyEvaluationInputSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -189,12 +222,14 @@ export const policyEvaluationInputSchema = z.object({
   event: domainEventSignalSchema,
 });
 
+// The short-lived evaluator returns the full hydrated view so teams can inspect every layer.
 export const policyDrivenOrchestrationOutputSchema = z.object({
   snapshot: entitySnapshotSchema,
   context: contextualDataSchema,
   evaluation: policyEvaluationResultSchema,
 });
 
+// Child workflow contract for decoupled side effects.
 export const sideChainedActionInputSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -204,6 +239,7 @@ export const sideChainedActionInputSchema = z.object({
   sideEffects: z.array(sideEffectActionTypeSchema).min(1),
 });
 
+// Individual action result recorded by the child workflow.
 export const sideEffectExecutionResultSchema = z.object({
   childWorkflowId: z.string().min(1),
   entityId: z.string().min(1),
@@ -217,6 +253,8 @@ export const sideChainedActionOutputSchema = z.object({
   executed: z.array(sideEffectExecutionResultSchema),
 });
 
+// Entry contract for the migration workflow. The failure flag exists to make the compensation path
+// easy to demonstrate in a local starter project.
 export const versionMigrationInputSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -228,6 +266,7 @@ export const versionMigrationInputSchema = z.object({
   simulateFailureAfterTranslation: z.boolean().default(false),
 });
 
+// Business-facing result of a migration run.
 export const versionMigrationOutputSchema = z.object({
   status: z.enum(['completed', 'compensated']),
   entityId: z.string().min(1),
@@ -240,6 +279,8 @@ export const versionMigrationOutputSchema = z.object({
   journal: z.array(z.string().min(1)),
 });
 
+// Activity payloads start here. They mirror the activity functions one-for-one so the workflow can
+// proxy strongly typed activities without repeating contract definitions.
 export const fetchEntitySnapshotInputSchema = z.object({
   entityId: z.string().min(1),
   entityType: entityTypeSchema,
@@ -326,6 +367,11 @@ export const compensateVersionTranslationInputSchema = z.object({
   translation: migrationTranslationSchema,
 });
 
+// Exported type aliases intentionally live next to the runtime schemas so callers can choose either
+// compile-time or runtime contracts from the same source.
+//
+// `z.input` is used for external entrypoints where defaults/coercion may apply.
+// `z.output` is used for already-parsed data the rest of the system can trust.
 export type EntityType = z.output<typeof entityTypeSchema>;
 export type SideEffectActionType = z.output<typeof sideEffectActionTypeSchema>;
 export type DomainEventSignal = z.output<typeof domainEventSignalSchema>;

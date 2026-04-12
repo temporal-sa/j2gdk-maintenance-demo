@@ -27,15 +27,33 @@ import { evaluateStatusTransitionCandidate, validateTransitionCandidate } from '
 import { describeSideEffects, getPolicyDefinition, isTerminalState } from './policy-registry.js';
 import { computeVersionTable, translateSnapshotForPolicyVersion } from './translation.js';
 
+/**
+ * Demo activities and in-memory adapters.
+ *
+ * Everything here is a deliberate "replaceable production seam":
+ * - the in-memory map stands in for persistent storage
+ * - emitted events are recorded locally instead of going to a broker
+ * - side effects are captured as demo records instead of calling real integrations
+ *
+ * That separation is the key Temporal lesson for new teams: workflows orchestrate, activities own
+ * all non-deterministic work.
+ */
 export interface DemoEntityRecord {
+  // Current business snapshot for the entity.
   snapshot: EntitySnapshot;
+  // Idempotency ledger so retries or duplicate deliveries can safely reuse prior results.
   appliedTransitionsByIdempotencyKey: Map<string, AppliedTransitionRecord>;
+  // Normalized events emitted after successful transitions.
   emittedEvents: StandardizedTransitionEvent[];
+  // Reasons for ignored, rejected, or otherwise notable behavior.
   audits: AuditRecord[];
+  // Side effects completed by child workflows.
   sideEffects: SideEffectExecutionResult[];
+  // Human-readable migration trail for the versioning demo.
   migrationJournal: string[];
 }
 
+// Process-local "database" for the demo worker.
 const demoEntityRecords = new Map<string, DemoEntityRecord>();
 
 function now(): string {
@@ -54,6 +72,8 @@ function ensureDemoEntityRecord(input: {
   readonly dataVersion: string;
   readonly initialState: string;
 }): DemoEntityRecord {
+  // Most activities call through here so they can work with an existing record or lazily create one
+  // the first time an entity appears in the demo.
   const key = recordKey(input.entityType, input.entityId);
   const existing = demoEntityRecords.get(key);
 
@@ -91,6 +111,7 @@ export function resetStatusEngineDemoState(): void {
 }
 
 export function seedStatusEngineDemoEntity(snapshot: EntitySnapshot): void {
+  // Tests seed exact snapshots when they need to start from a non-default state.
   const parsed = entitySnapshotSchema.parse(snapshot);
   demoEntityRecords.set(recordKey(parsed.entityType, parsed.entityId), {
     snapshot: parsed,
@@ -110,12 +131,16 @@ export function getStatusEngineDemoEntity(
 }
 
 export async function fetchEntitySnapshot(rawInput: unknown): Promise<EntitySnapshot> {
+  // In production this would usually be a database read. Returning a parsed copy keeps callers from
+  // mutating the stored record accidentally.
   const input = fetchEntitySnapshotInputSchema.parse(rawInput);
   const record = ensureDemoEntityRecord(input);
   return entitySnapshotSchema.parse(record.snapshot);
 }
 
 export async function fetchContextualData(rawInput: unknown) {
+  // The demo derives context from the incoming event payload, but the contract is shaped like a
+  // real hydrator that might call inventory, staffing, risk, or customer-profile services.
   const input = fetchContextualDataInputSchema.parse(rawInput);
   const payload = input.event.payload;
   const customerTier =
@@ -139,6 +164,8 @@ export async function fetchContextualData(rawInput: unknown) {
 }
 
 export async function invokePolicyEngine(rawInput: unknown): Promise<PolicyEvaluationResult> {
+  // This activity stitches together the declarative policy registry and the pure evaluation engine.
+  // Keeping registry access outside the workflow means the workflow only sees plain data.
   const input = invokePolicyEngineInputSchema.parse(rawInput);
   const policyDefinition = getPolicyDefinition(input.policyId, input.policyVersion);
   const evaluation = evaluateStatusTransitionCandidate({
@@ -182,6 +209,8 @@ export async function applyTransition(rawInput: unknown) {
     throw new Error('applyTransition can only be called with a valid transition evaluation.');
   }
 
+  // Persisting the transition in an activity is what makes the flow safe under retries: the
+  // idempotency ledger lives with the entity record, not only in workflow memory.
   const record = ensureDemoEntityRecord({
     entityId: input.snapshot.entityId,
     entityType: input.snapshot.entityType,
@@ -194,6 +223,7 @@ export async function applyTransition(rawInput: unknown) {
   const existing = record.appliedTransitionsByIdempotencyKey.get(input.event.idempotencyKey);
 
   if (existing) {
+    // Returning the prior result keeps retries deterministic and avoids double-applying side effects.
     return applyTransitionResultSchema.parse({
       alreadyApplied: true,
       snapshot: record.snapshot,
@@ -220,6 +250,8 @@ export async function applyTransition(rawInput: unknown) {
 
   record.snapshot = updatedSnapshot;
 
+  // The stored transition record is richer than the emitted event because persistence needs the
+  // incoming event metadata for dedupe, audit, and child-workflow planning.
   const transitionEvent = {
     entityId: updatedSnapshot.entityId,
     entityType: updatedSnapshot.entityType,
@@ -251,6 +283,8 @@ export async function applyTransition(rawInput: unknown) {
 export async function emitStandardizedEvent(
   rawInput: unknown
 ): Promise<StandardizedTransitionEvent> {
+  // In production this would likely publish to a bus. The demo records emitted events locally so
+  // tests and the CLI runner can inspect what would have been sent downstream.
   const input = emitStandardizedEventInputSchema.parse(rawInput);
   const record = getStatusEngineDemoEntity(input.entityType, input.transitionEvent.entityId);
 
@@ -265,6 +299,8 @@ export async function emitStandardizedEvent(
 }
 
 export async function recordAuditEvent(rawInput: unknown): Promise<AuditRecord> {
+  // The workflow records audits for duplicates, no-match outcomes, and validation vetoes without
+  // failing the whole execution.
   const input = recordAuditEventInputSchema.parse(rawInput);
   const record = ensureDemoEntityRecord({
     entityId: input.entityId,
@@ -280,6 +316,8 @@ export async function recordAuditEvent(rawInput: unknown): Promise<AuditRecord> 
 }
 
 export async function coordinateSideEffects(rawInput: unknown) {
+  // The parent workflow computes a deterministic child workflow ID in an activity so the workflow
+  // only needs to start the resulting side-effect plan.
   const input = coordinateSideEffectsInputSchema.parse(rawInput);
 
   return coordinateSideEffectsResultSchema.parse({
@@ -293,6 +331,7 @@ export async function coordinateSideEffects(rawInput: unknown) {
 }
 
 export async function dispatchSideEffect(rawInput: unknown): Promise<SideEffectExecutionResult> {
+  // Each action is recorded separately so the child workflow can be inspected after it finishes.
   const input = dispatchSideEffectInputSchema.parse(rawInput);
   const record = ensureDemoEntityRecord({
     entityId: input.entityId,
@@ -318,6 +357,8 @@ export async function dispatchSideEffect(rawInput: unknown): Promise<SideEffectE
 }
 
 export async function planVersionMigration(rawInput: unknown): Promise<MigrationTranslation> {
+  // Planning is separate from applying so the workflow can model migration as a small saga:
+  // compute translation -> apply -> compensate on failure if needed.
   const input = planVersionMigrationInputSchema.parse(rawInput);
   const record = ensureDemoEntityRecord({
     entityId: input.entityId,
@@ -347,6 +388,7 @@ export async function applyVersionTranslation(rawInput: unknown): Promise<Entity
     );
   }
 
+  // This models the "commit the new version pointers and translated state" step.
   record.snapshot = entitySnapshotSchema.parse({
     ...record.snapshot,
     state: input.translation.translatedState,
@@ -373,6 +415,8 @@ export async function compensateVersionTranslation(rawInput: unknown): Promise<E
     );
   }
 
+  // Compensation rewinds the entity to its previous policy/data version after a simulated
+  // downstream failure. That is enough to explain rollback in a starter project.
   record.snapshot = entitySnapshotSchema.parse({
     ...record.snapshot,
     state: input.translation.previousState,
@@ -389,6 +433,7 @@ export async function compensateVersionTranslation(rawInput: unknown): Promise<E
 }
 
 export function summarizeDemoEntity(entityType: string, entityId: string): string {
+  // Convenience helper used by the demo to print a compact operator-friendly summary.
   const record = getStatusEngineDemoEntity(entityType, entityId);
 
   if (!record) {
@@ -404,6 +449,8 @@ export function summarizeDemoEntity(entityType: string, entityId: string): strin
   ].join(' | ');
 }
 
+// Export the activity collection as a single object so workers and tests register the exact same
+// set of capabilities.
 export const statusEngineActivities = {
   fetchEntitySnapshot,
   fetchContextualData,
