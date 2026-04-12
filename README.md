@@ -76,6 +76,7 @@ src/
 - Read [DEVELOPERS.md](./DEVELOPERS.md) for commands and conventions.
 - Read [docs/testing.md](./docs/testing.md) and [docs/temporal-patterns.md](./docs/temporal-patterns.md) before adding new workflow features.
 - Read [docs/status-engine-demo.md](./docs/status-engine-demo.md) for the lifecycle starter walkthrough and rollout runbooks.
+- Read [docs/status-engine-rivian-readout.md](./docs/status-engine-rivian-readout.md) for the meeting-oriented assessment of how the status-engine demo maps to Rivian's email request.
 
 ## License
 

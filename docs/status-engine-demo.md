@@ -2,6 +2,8 @@
 
 This example turns the configurable status engine specification into a runnable Temporal starter for teams that are new to long-lived workflows.
 
+For a Rivian-specific assessment against Emilio Martinez-Cordero's April 10, 2026 email, read [Status Engine Rivian Readout](./status-engine-rivian-readout.md). That document is the customer-facing fit assessment; this page stays focused on the generic starter and local demo flow.
+
 ## What The Demo Covers
 
 - A long-lived `perEntityLifecycleWorkflow` that waits on domain signals for the lifetime of a Work Order or Service Request.
@@ -87,7 +89,9 @@ The example intentionally avoids arbitrary expression execution inside policy JS
 
 ## Worker Versioning Rollout
 
-This repo does not hard-wire Worker Versioning APIs into the demo worker, but the operational model should be:
+This repo documents the operational model for Worker Versioning, but it does not implement Temporal Worker Versioning APIs end to end in the demo worker. That is separate from the policy and data versioning shown elsewhere in this example: Worker Versioning controls which worker build executes a workflow task, while policy/data versioning controls how a business entity is evaluated or translated.
+
+If a team adopts Worker Versioning for this demo shape, the rollout model should be:
 
 1. Build a new worker artifact and assign it a unique Build ID or deployment version identifier.
 2. Start the new worker instances on the same task queue with versioning enabled for that Build ID.
