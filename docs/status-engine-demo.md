@@ -77,7 +77,7 @@ The guided run walks through:
 
 ## Adding A Policy Definition
 
-1. Add a JSON file under `src/workflows/examples/status-engine/policies/`.
+1. Add a JSON file under `src/workflows/status-engine/policies/`.
 2. Register it in `policy-registry.ts`.
 3. Add any new named conditions to `engines.ts`.
 4. Add or update migration translations in `translation.ts` if the policy changes state names across versions.

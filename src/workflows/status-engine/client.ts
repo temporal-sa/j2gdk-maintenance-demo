@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { createTemporalClient } from '../../../lib/temporal/connection.js';
-import { getRuntimeConfig } from '../../../lib/temporal/config.js';
-import { makeWorkflowId } from '../../../lib/temporal/workflow-ids.js';
+import { createTemporalClient } from '../../lib/temporal/connection.js';
+import { getRuntimeConfig } from '../../lib/temporal/config.js';
+import { makeWorkflowId } from '../../lib/temporal/workflow-ids.js';
 import {
   domainEventSignal,
   lifecycleStatusQuery,

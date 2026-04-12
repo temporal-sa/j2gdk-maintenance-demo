@@ -11,7 +11,7 @@ import {
   startChild,
 } from '@temporalio/workflow';
 
-import { defaultActivityRetryPolicy } from '../../../lib/temporal/retries.js';
+import { defaultActivityRetryPolicy } from '../../lib/temporal/retries.js';
 import type { StatusEngineActivities } from './activities.js';
 import {
   domainEventSignalSchema,

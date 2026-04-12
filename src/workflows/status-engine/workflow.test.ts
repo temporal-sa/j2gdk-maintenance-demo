@@ -6,7 +6,7 @@ import {
   createTimeSkippingTestEnvironment,
   makeTestTaskQueue,
   runWithTestWorker,
-} from '../../../testing/temporal.js';
+} from '../../testing/temporal.js';
 import { resetStatusEngineDemoState, statusEngineActivities } from './activities.js';
 import {
   domainEventSignal,

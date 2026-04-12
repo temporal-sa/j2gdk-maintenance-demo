@@ -23,7 +23,7 @@ function resolveWorkflowsPath(): string {
 
 function resolvePolicySourcePath(): string {
   const siblingPath = fileURLToPath(
-    new URL('../workflows/examples/status-engine/policies', import.meta.url)
+    new URL('../workflows/status-engine/policies', import.meta.url)
   );
 
   if (existsSync(siblingPath)) {
@@ -31,7 +31,7 @@ function resolvePolicySourcePath(): string {
   }
 
   const sourcePath = fileURLToPath(
-    new URL('../../src/workflows/examples/status-engine/policies', import.meta.url)
+    new URL('../../src/workflows/status-engine/policies', import.meta.url)
   );
 
   if (existsSync(sourcePath)) {
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const workflowsPath = resolveWorkflowsPath();
   const bundlePath = fileURLToPath(new URL('../../dist/workflow-bundle.js', import.meta.url));
   const bundledPolicyPath = fileURLToPath(
-    new URL('../../dist/workflows/examples/status-engine/policies', import.meta.url)
+    new URL('../../dist/workflows/status-engine/policies', import.meta.url)
   );
 
   const { code } = await bundleWorkflowCode({ workflowsPath });
