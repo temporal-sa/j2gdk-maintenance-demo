@@ -1,19 +1,34 @@
-# Temporal TypeScript Status Engine Template
+# Temporal Status Engine Demo
 
-A TypeScript-first Temporal template centered on the status-engine demo in this repo. The project is optimized for modern Node development with `pnpm`, strict TypeScript, Zod-validated contracts, workflow bundling, time-skipping tests, and AI-agent-friendly project guidance.
+This repository is a TypeScript Temporal project centered on a configurable status-engine demo. It shows how to model long-lived entity lifecycles, policy-driven transition evaluation, side-chained child workflows, and versioned migrations using Temporal.
 
-## What’s Included
+The repo also includes the shared runtime pieces around that demo: Temporal connection helpers, worker setup, workflow bundling, Zod-validated contracts, and time-skipping tests.
 
-- A status-engine lifecycle orchestration demo with long-lived signals, child workflows, migrations, and continue-as-new
-- Shared runtime helpers for Temporal connection setup, task queues, retries, workflow IDs, and production bundle loading
-- `vitest` coverage thresholds, Prettier, Husky, lint-staged, and GitHub Actions CI
-- Root-level [AGENTS.md](./AGENTS.md) instructions for AI coding agents
+## What This Repo Contains
+
+- A `status-engine` workflow package for lifecycle orchestration
+- Shared Temporal runtime helpers under `src/lib/temporal`
+- Shared Zod schemas under `src/lib/schemas`
+- Test helpers for Temporal workflow tests under `src/testing`
+- Documentation for the demo, Temporal concepts, and workflow authoring
+
+## Status Engine Demo
+
+The status-engine package demonstrates:
+
+- a long-lived per-entity lifecycle workflow driven by signals
+- a short-lived policy evaluation workflow for simulation and dry-run style execution
+- child workflows for side-chained actions
+- continue-as-new for history management
+- a translation and compensation flow for policy/data version migration
+
+The core implementation lives in `src/workflows/status-engine/`.
 
 ## Quick Start
 
 ### Prerequisites
 
-- Node 24 as the preferred runtime baseline
+- Node 24 preferred
 - `corepack`
 - Temporal CLI
 
@@ -24,7 +39,7 @@ corepack enable
 pnpm install
 ```
 
-### Validate The Template
+### Validate The Repo
 
 ```bash
 pnpm typecheck
@@ -32,13 +47,13 @@ pnpm test
 pnpm build
 ```
 
-### Start Temporal
+### Start Temporal Locally
 
 ```bash
 temporal server start-dev
 ```
 
-### Run The Status Engine Demo
+### Run The Demo
 
 Start the worker in one terminal:
 
@@ -46,7 +61,7 @@ Start the worker in one terminal:
 pnpm worker:status-engine
 ```
 
-Execute the workflow in another terminal:
+Run the guided client in another:
 
 ```bash
 pnpm workflow:status-engine
@@ -58,25 +73,42 @@ pnpm workflow:status-engine
 src/
 ├── lib/
 │   ├── schemas/               # Shared Zod contracts
-│   └── temporal/              # Runtime config, connection, retries, worker helpers
+│   └── temporal/              # Config, connection, retries, worker helpers, workflow IDs
 ├── scripts/
 │   └── bundle-workflows.ts    # Production workflow bundling
 ├── testing/
 │   └── temporal.ts            # Time-skipping test helpers
 └── workflows/
     ├── index.ts               # Workflow export entrypoint used by workers/tests
-    └── status-engine/         # Lifecycle orchestration demo
+    └── status-engine/         # Status-engine demo package
 ```
+
+## Key Commands
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm worker:status-engine
+pnpm workflow:status-engine
+```
+
+## Documentation
+
+- [DEVELOPERS.md](./DEVELOPERS.md): commands and development conventions
+- [docs/status-engine-demo.md](./docs/status-engine-demo.md): lifecycle starter walkthrough and rollout runbooks
+- [docs/status-engine-rivian-readout.md](./docs/status-engine-rivian-readout.md): Rivian-facing assessment of how the current demo maps to the email request
+- [docs/testing.md](./docs/testing.md): testing patterns and expectations
+- [docs/temporal-patterns.md](./docs/temporal-patterns.md): orchestration patterns used in the repo
+- [docs/temporal-primitives.md](./docs/temporal-primitives.md): Temporal SDK concepts used by the workflows
+- [docs/write-new-workflow.md](./docs/write-new-workflow.md): guide for adding another workflow package to this repo
 
 ## Development Notes
 
-- Keep workflow code deterministic. External I/O, model calls, and clocks belong in activities.
-- Use shared Zod schemas for workflow inputs, outputs, and activity payloads.
-- Use `pnpm build` before running production workers so `dist/workflow-bundle.js` is available.
-- Read [DEVELOPERS.md](./DEVELOPERS.md) for commands and conventions.
-- Read [docs/testing.md](./docs/testing.md) and [docs/temporal-patterns.md](./docs/temporal-patterns.md) before adding new workflow features.
-- Read [docs/status-engine-demo.md](./docs/status-engine-demo.md) for the lifecycle starter walkthrough and rollout runbooks.
-- Read [docs/status-engine-rivian-readout.md](./docs/status-engine-rivian-readout.md) for the meeting-oriented assessment of how the status-engine demo maps to Rivian's email request.
+- Keep workflow code deterministic. External I/O, clocks, and side effects belong in activities.
+- Use shared schemas for workflow inputs, outputs, and activity payloads.
+- Run `pnpm build` before production-style worker execution so `dist/workflow-bundle.js` exists.
+- The status-engine demo uses in-memory activity adapters as teaching seams; they are intentionally replaceable.
 
 ## License
 
