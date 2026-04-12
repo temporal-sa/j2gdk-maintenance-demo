@@ -1,0 +1,41 @@
+{
+  "policyId": "work-order",
+  "entityType": "work-order",
+  "version": "v2",
+  "initialState": "submitted",
+  "terminalStates": ["closed", "cancelled"],
+  "transitions": [
+    {
+      "onEvent": "triage.completed",
+      "fromState": "submitted",
+      "toState": "scheduled",
+      "conditions": ["inventory-or-priority"],
+      "reason": "Triage completed and the work order is now scheduled.",
+      "sideEffects": ["publish-webhook"]
+    },
+    {
+      "onEvent": "technician.assigned",
+      "fromState": "scheduled",
+      "toState": "dispatched",
+      "conditions": ["has-assignee"],
+      "reason": "The work order has been dispatched to a technician.",
+      "sideEffects": ["notify-assignee", "refresh-search-index"]
+    },
+    {
+      "onEvent": "work.completed",
+      "fromState": "dispatched",
+      "toState": "closed",
+      "conditions": ["quality-check-passed"],
+      "reason": "The dispatched work order has been closed after QA.",
+      "sideEffects": ["publish-webhook", "refresh-search-index"]
+    },
+    {
+      "onEvent": "work.cancelled",
+      "fromState": "submitted",
+      "toState": "cancelled",
+      "conditions": [],
+      "reason": "The submitted work order was cancelled.",
+      "sideEffects": ["publish-webhook"]
+    }
+  ]
+}

@@ -11,6 +11,7 @@ const runtimeEnvironmentSchema = z.object({
   CRAWLER_TASK_QUEUE: z.string().min(1).default('crawler-task-queue'),
   LOAD_GENERATOR_TASK_QUEUE: z.string().min(1).default('load-generator-task-queue'),
   AI_ORCHESTRATOR_TASK_QUEUE: z.string().min(1).default('ai-orchestrator-task-queue'),
+  STATUS_ENGINE_TASK_QUEUE: z.string().min(1).default('status-engine-task-queue'),
   AI_PROVIDER: z.enum(['mock']).default('mock'),
   AI_MAX_STEPS: z.coerce.number().int().positive().max(8).default(4),
   AI_APPROVAL_TIMEOUT_MS: z.coerce.number().int().positive().max(3_600_000).default(300_000),
@@ -31,6 +32,7 @@ export interface RuntimeConfig {
       readonly crawler: string;
       readonly loadGenerator: string;
       readonly aiOrchestrator: string;
+      readonly statusEngine: string;
     };
   };
   readonly ai: {
@@ -57,6 +59,7 @@ export function getRuntimeConfig(source: NodeJS.ProcessEnv = process.env): Runti
         crawler: parsed.CRAWLER_TASK_QUEUE,
         loadGenerator: parsed.LOAD_GENERATOR_TASK_QUEUE,
         aiOrchestrator: parsed.AI_ORCHESTRATOR_TASK_QUEUE,
+        statusEngine: parsed.STATUS_ENGINE_TASK_QUEUE,
       },
     },
     ai: {

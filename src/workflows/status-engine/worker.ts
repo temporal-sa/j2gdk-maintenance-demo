@@ -1,4 +1,4 @@
-import * as activities from './activities.js';
+import { statusEngineActivities } from './activities.js';
 
 import { getRuntimeConfig } from '../../../lib/temporal/config.js';
 import { createTemplateWorker } from '../../../lib/temporal/worker.js';
@@ -6,11 +6,13 @@ import { createTemplateWorker } from '../../../lib/temporal/worker.js';
 async function main(): Promise<void> {
   const config = getRuntimeConfig();
   const worker = await createTemplateWorker({
-    taskQueue: config.temporal.taskQueues.crawler,
-    activities,
+    taskQueue: config.temporal.taskQueues.statusEngine,
+    activities: statusEngineActivities,
   });
 
-  console.info(`Crawler worker listening on task queue "${config.temporal.taskQueues.crawler}"`);
+  console.info(
+    `Status engine demo worker listening on task queue "${config.temporal.taskQueues.statusEngine}"`
+  );
   await worker.run();
 }
 

@@ -19,6 +19,7 @@ describe('getRuntimeConfig', () => {
           crawler: 'crawler-task-queue',
           loadGenerator: 'load-generator-task-queue',
           aiOrchestrator: 'ai-orchestrator-task-queue',
+          statusEngine: 'status-engine-task-queue',
         },
       },
       ai: {
@@ -41,6 +42,7 @@ describe('getRuntimeConfig', () => {
       CRAWLER_TASK_QUEUE: 'crawler-custom',
       LOAD_GENERATOR_TASK_QUEUE: 'load-custom',
       AI_ORCHESTRATOR_TASK_QUEUE: 'ai-custom',
+      STATUS_ENGINE_TASK_QUEUE: 'status-custom',
       AI_MAX_STEPS: '6',
       AI_APPROVAL_TIMEOUT_MS: '600000',
       WORKFLOW_BUNDLE_PATH: '/tmp/workflow-bundle.js',
@@ -56,6 +58,7 @@ describe('getRuntimeConfig', () => {
     expect(config.temporal.taskQueues.crawler).toBe('crawler-custom');
     expect(config.temporal.taskQueues.loadGenerator).toBe('load-custom');
     expect(config.temporal.taskQueues.aiOrchestrator).toBe('ai-custom');
+    expect(config.temporal.taskQueues.statusEngine).toBe('status-custom');
     expect(config.temporal.workflowBundlePath).toBe('/tmp/workflow-bundle.js');
     expect(config.ai.maxSteps).toBe(6);
     expect(config.ai.approvalTimeoutMs).toBe(600_000);

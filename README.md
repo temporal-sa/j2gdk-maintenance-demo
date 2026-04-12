@@ -7,8 +7,9 @@ A TypeScript-first template for building durable AI and workflow applications on
 - Canonical HTTP starter workflow in [src/workflows/http](./src/workflows/http)
 - Ported crawler and load-generator examples in TypeScript
 - A provider-agnostic AI orchestration example with tool calls and approval signals
+- A status-engine lifecycle orchestration demo with long-lived signals, child workflows, migrations, and continue-as-new
 - Shared runtime helpers for Temporal connection setup, task queues, retries, workflow IDs, and production bundle loading
-- `vitest` coverage thresholds, ESLint flat config, Prettier, Husky, lint-staged, and GitHub Actions CI
+- `vitest` coverage thresholds, Prettier, Husky, lint-staged, and GitHub Actions CI
 - Root-level [AGENTS.md](./AGENTS.md) instructions for AI coding agents
 
 ## Quick Start
@@ -29,7 +30,6 @@ pnpm install
 ### Validate The Template
 
 ```bash
-pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
@@ -66,6 +66,9 @@ pnpm workflow:load-generator
 
 pnpm worker:ai-orchestrator
 pnpm workflow:ai-orchestrator
+
+pnpm worker:status-engine
+pnpm workflow:status-engine
 ```
 
 ## Repository Layout
@@ -84,7 +87,8 @@ src/
     └── examples/
         ├── ai-orchestrator/
         ├── crawler/
-        └── load-generator/
+        ├── load-generator/
+        └── status-engine/
 ```
 
 ## Development Notes
@@ -94,6 +98,7 @@ src/
 - Use `pnpm build` before running production workers so `dist/workflow-bundle.js` is available.
 - Read [DEVELOPERS.md](./DEVELOPERS.md) for commands and conventions.
 - Read [docs/testing.md](./docs/testing.md) and [docs/temporal-patterns.md](./docs/temporal-patterns.md) before adding new workflow features.
+- Read [docs/status-engine-demo.md](./docs/status-engine-demo.md) for the lifecycle starter walkthrough and rollout runbooks.
 
 ## License
 

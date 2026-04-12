@@ -113,11 +113,10 @@ Additional documentation is available:
 
 ### Code Quality Standards
 
-- **ESLint**: Flat-config linting with type-aware TypeScript rules
 - **Prettier**: Consistent formatting
 - **TypeScript Strict Mode**: Full type coverage for exported APIs
 - **Vitest Coverage**: Minimum 80% enforced in `vitest.config.ts`
-- **Husky + lint-staged**: Automated checks on commit and push
+- **Husky + lint-staged**: Automated formatting on commit and tests on push
 
 ### Project Commands
 
@@ -125,8 +124,6 @@ Additional documentation is available:
 corepack enable
 pnpm install
 
-pnpm lint
-pnpm lint:fix
 pnpm format
 pnpm typecheck
 pnpm test

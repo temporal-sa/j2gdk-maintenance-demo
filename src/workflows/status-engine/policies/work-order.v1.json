@@ -1,0 +1,41 @@
+{
+  "policyId": "work-order",
+  "entityType": "work-order",
+  "version": "v1",
+  "initialState": "requested",
+  "terminalStates": ["completed", "cancelled"],
+  "transitions": [
+    {
+      "onEvent": "triage.completed",
+      "fromState": "requested",
+      "toState": "ready-for-dispatch",
+      "conditions": ["inventory-or-priority"],
+      "reason": "Triage completed and the work order is eligible for dispatch.",
+      "sideEffects": ["publish-webhook"]
+    },
+    {
+      "onEvent": "technician.assigned",
+      "fromState": "ready-for-dispatch",
+      "toState": "in-progress",
+      "conditions": ["has-assignee"],
+      "reason": "A technician accepted the work order and started execution.",
+      "sideEffects": ["notify-assignee", "refresh-search-index"]
+    },
+    {
+      "onEvent": "work.completed",
+      "fromState": "in-progress",
+      "toState": "completed",
+      "conditions": ["quality-check-passed"],
+      "reason": "The work completed successfully and passed final QA.",
+      "sideEffects": ["publish-webhook", "refresh-search-index"]
+    },
+    {
+      "onEvent": "work.cancelled",
+      "fromState": "requested",
+      "toState": "cancelled",
+      "conditions": [],
+      "reason": "The work order was cancelled before dispatch.",
+      "sideEffects": ["publish-webhook"]
+    }
+  ]
+}

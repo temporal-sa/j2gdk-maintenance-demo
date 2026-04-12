@@ -7,7 +7,7 @@ This template uses a modern Node and TypeScript toolchain tuned for Temporal dev
 - `pnpm` for package management
 - TypeScript with `moduleResolution: NodeNext`
 - Zod for runtime validation
-- ESLint flat config + Prettier
+- Prettier
 - Vitest with `@temporalio/testing` for time-skipping workflow tests
 - Husky + lint-staged for local git hooks
 
@@ -17,8 +17,6 @@ This template uses a modern Node and TypeScript toolchain tuned for Temporal dev
 corepack enable
 pnpm install
 
-pnpm lint
-pnpm lint:fix
 pnpm format
 pnpm typecheck
 pnpm test
@@ -84,8 +82,8 @@ Production workers should run with `NODE_ENV=production`.
 ## Hooks And CI
 
 - Husky uses `.husky/pre-commit` and `.husky/pre-push`
-- `lint-staged` formats and lints staged files before commit
-- GitHub Actions runs install, lint, typecheck, test, and build on Node 24
+- `lint-staged` formats staged files before commit
+- GitHub Actions runs install, typecheck, test, and build on Node 24
 
 ## Dependency Updates
 

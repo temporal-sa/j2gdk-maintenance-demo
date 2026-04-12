@@ -1,0 +1,33 @@
+{
+  "policyId": "service-request",
+  "entityType": "service-request",
+  "version": "v1",
+  "initialState": "new",
+  "terminalStates": ["fulfilled", "rejected"],
+  "transitions": [
+    {
+      "onEvent": "request.reviewed",
+      "fromState": "new",
+      "toState": "approved",
+      "conditions": ["no-risk-hold"],
+      "reason": "The service request passed review and is approved.",
+      "sideEffects": ["publish-webhook"]
+    },
+    {
+      "onEvent": "request.fulfilled",
+      "fromState": "approved",
+      "toState": "fulfilled",
+      "conditions": [],
+      "reason": "The approved request has been fulfilled.",
+      "sideEffects": ["refresh-search-index"]
+    },
+    {
+      "onEvent": "request.rejected",
+      "fromState": "new",
+      "toState": "rejected",
+      "conditions": [],
+      "reason": "The request was rejected during review.",
+      "sideEffects": ["publish-webhook"]
+    }
+  ]
+}

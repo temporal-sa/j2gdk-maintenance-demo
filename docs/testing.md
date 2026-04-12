@@ -95,7 +95,6 @@ pnpm test
 CI also runs:
 
 ```bash
-pnpm lint
 pnpm typecheck
 pnpm build
 ```
